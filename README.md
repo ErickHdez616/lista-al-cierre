@@ -20,6 +20,10 @@ Al minuto 95, contar la duración de cada conexión por separado enviaría cinco
 
 En el corte 120, la cifra de revisión final sube en dos. **Cambian cuatro lugares.** Aparecen datos nuevos para A01, A05 y B05. En [B06](https://erickhdez616.github.io/lista-al-cierre/?cut=120&seat=B06), V17 tiene dos versiones distintas. Dejo el tiempo indeterminado y pido la fuente. El corte anterior sigue siendo reproducible.
 
+## [Diez sesiones y una sustitución](https://erickhdez616.github.io/lista-al-cierre/modulo/)
+
+En una segunda práctica, dos folios tienen siete asistencias en un módulo de diez sesiones. Una actividad de sustitución cambia el resultado de uno de ellos. Al día 12, sumar todas las marcas positivas enviaría a seis de ocho folios a revisión final. Al separar actividades, versiones y ausencias, solo pasan cuatro. En el [recorrido de tres minutos](MODULO.md) explico qué cambia al día 14 y cómo comprobar 300 configuraciones mediante una consulta SQL independiente.
+
 ## Repetir el cálculo
 
 Se necesitan Node.js 22 o posterior y Python 3.10 o posterior con sus bibliotecas estándar. No uso paquetes externos ni servicios de pago.

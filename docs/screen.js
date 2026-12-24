@@ -39,6 +39,7 @@ function build() {
         ${t('Lista al cierre','The closing roster')}</strong>
       <div class="actions"><a href="#roster">${t('Dos grupos','Both groups')}</a>
       <a href="#workshop">${t('Taller de 90 min','90-minute workshop')}</a>
+      <a href="modulo/${en?'?lang=en':''}">${t('Diez sesiones','Ten sessions')} ↗</a>
       <a id="alt" href="${altURL()}" lang="${en?'es':'en'}">${t('English','Español')}</a></div>
     </nav>
     <header class="head">
