@@ -1,4 +1,4 @@
-// Evidence for a fictional ten-session module, reconstructed at a chosen cutoff.
+// Evidence for a ten-session module, reconstructed at a chosen cutoff.
 export const people=Object.freeze(Array.from({length:8},(_,i)=>'R0'+(i+1)))
 export const days=Object.freeze([10,12,14])
 export const sessions=Object.freeze(Array.from({length:10},(_,i)=>i+1))

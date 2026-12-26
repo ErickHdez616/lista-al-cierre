@@ -1,10 +1,10 @@
 # ¿Bastan siete asistencias?
 
-[Practicar en español](https://erickhdez616.github.io/lista-al-cierre/modulo/) · [Practice in English](https://erickhdez616.github.io/lista-al-cierre/modulo/?lang=en) · [Datos ficticios](docs/modulo/events.csv)
+[Revisar las sesiones](https://erickhdez616.github.io/lista-al-cierre/modulo/) · [Open in English](https://erickhdez616.github.io/lista-al-cierre/modulo/?lang=en) · [Datos de origen](docs/modulo/events.csv)
 
-Construí este ejercicio para practicar cómo explicarle una lista de cierre a otra persona. Se trabajan ocho folios y diez sesiones imaginarias. El mínimo inicial es 80 %, es decir, ocho sesiones documentadas por folio. El ejercicio no acredita personas ni impone condiciones a ningún curso. Preparé el material con asistencia de IA. Las decisiones del programa son reglas escritas que se pueden probar sin conexión a un modelo.
+Diseñé un cierre de diez sesiones con ocho expedientes. Fijé un mínimo inicial del 80 %, equivalente a ocho sesiones documentadas por folio. Una actividad validada puede cubrir una falta. Si ya hay asistencia, conserva un solo lugar en el recuento. Escribí las reglas y los registros con apoyo de IA. La decisión final le corresponde a quien revisa la lista.
 
-## Prueba de tres minutos
+## Recorrido de tres minutos
 
 1. Empieza en el día 12. R01 y R02 tienen siete asistencias. Pregunta a quien revisa si debe hacer lo mismo en ambos casos. En la sesión 8, la actividad de R01 está validada y la de R02 sigue pendiente. Solo el primer folio reúne ocho sesiones documentadas en ese momento.
 2. Elige R03. La actividad coincide con una presencia en la sesión 4. ¿Qué añadiría una suma directa? Revisa R05 en la misma sesión. Hay dos valores distintos con la misma versión y todavía falta una aclaración.
@@ -18,7 +18,7 @@ Construí este ejercicio para practicar cómo explicarle una lista de cierre a o
 | 12 | 6 | 4 | 2 | 1 | 1 |
 | 14 | 7 | 5 | 0 | 3 | 0 |
 
-La comparación simple da una unidad por cada asistencia registrada y otra por cada actividad que haya constado como válida para esa sesión hasta la fecha de corte. Descuenta copias exactas. Cuenta de más si una actividad coincide con una presencia, se anula o queda en disputa. La diferencia es propia de este archivo y de las reglas del ejemplo. En un curso real habría que confirmar qué se puede sustituir, por cuánto, desde cuándo y con la autorización de quién.
+La comparación simple da una unidad por cada asistencia registrada y otra por cada actividad que haya constado como válida para esa sesión hasta la fecha de corte. Descuenta copias exactas. Cuenta de más si una actividad coincide con una presencia, se anula o queda en disputa. La diferencia es propia de este archivo y de las reglas que elegí. En un curso real habría que confirmar qué se puede sustituir, por cuánto, desde cuándo y con la autorización de quién.
 
 ## Qué determina cada sesión
 
@@ -30,7 +30,7 @@ La clave combina folio, sesión y fuente. La versión `rev` pertenece a esa clav
 - El mínimo de sesiones es el primer entero que alcanza el porcentaje. Al 81 % hacen falta nueve. Si ya se alcanza el mínimo y no hay conflicto, el folio pasa a revisión humana aunque queden pendientes que no alteren el mínimo.
 - Si la evidencia abierta puede cambiar el resultado se solicita. En otro caso se indican sesiones faltantes. Ninguna categoría produce una calificación.
 
-La tabla usa 95 registros inventados y un esquema restringido. Cada fila conserva un código, una sesión, una fuente, una revisión, un día de carga y un valor. Los archivos del ejercicio de una sesión se procesan por separado. No se aceptan archivos subidos por visitantes ni datos de contacto.
+La tabla usa 95 registros que construí y un esquema restringido. Cada fila conserva un código, una sesión, una fuente, una revisión, un día de carga y un valor. Los archivos de la sesión individual se procesan por separado. No se aceptan archivos subidos por visitantes ni datos de contacto.
 
 ## Repetir el cálculo
 
@@ -45,4 +45,4 @@ Con la consola y el navegador comprobé que los tres cortes exportados al 80 % c
 
 ## English walkthrough
 
-At the day 12 cutoff, R01 and R02 have both attended seven sessions. Only R01 has a verified makeup for session 8. Switch to R03 to find a task that would duplicate attendance. R05 needs a corrected revision. On day 14 two records join the review queue while a third leaves it. Compare the two exports by record ID. A human reviewer still owns the decision. All records are fictional.
+At the day 12 cutoff, R01 and R02 have both attended seven sessions. Only R01 has a verified makeup for session 8. Switch to R03 to find a task that would duplicate attendance. R05 needs a corrected revision. On day 14 two records join the review queue while a third leaves it. Compare the two exports by record ID. A human reviewer still owns the decision. I wrote the records for this analysis.

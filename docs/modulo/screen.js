@@ -26,33 +26,39 @@ const url=(lang=false)=>'?'+new URLSearchParams({lang:(lang?!en:en)?'en':'es',da
 const option=(arr,choice,postfix='')=>arr.map(n=>`<option value="${n}"${choice===n?' selected':''}>${n}${postfix}</option>`).join('')
 function build(){
   document.documentElement.lang=en?'en':'es-MX'
-  document.title=title+' · '+t('Lista al cierre','The closing roster')
+  document.title=title+' · '+t('Lista al cierre','Attendance ledger')
   $('app').innerHTML=`
     <nav>
-      <a class="home" href="../${en?'?lang=en':''}"><svg viewBox="0 0 35 30" aria-hidden="true">
-        <rect y="1" width="23" height="8" rx="2.5" fill="#4946be"/>
-        <rect x="12" y="11" width="23" height="8" rx="2.5" fill="#4946be"/>
-        <rect y="21" width="35" height="8" rx="2.5" fill="#087465"/>
-        <path d="M12 1h11v8H12zM12 11h11v8H12z" fill="#fcbd6b"/></svg>
-        ${t('Lista al cierre','The closing roster')}</a>
+      <a class="home" href="../${en?'?lang=en':''}"><svg width="46" height="40" viewBox="0 0 46 40" aria-hidden="true">
+          <g fill="currentColor"><path opacity=".35" d="M0 31 13 3l8 3L8 34z"/><path opacity=".68" d="M11 33 24 5l8 3-13 28z"/><path d="M22 35 35 7l8 3-13 28z"/></g>
+        </svg>
+        ${t('Lista al cierre','Attendance ledger')}</a>
       <div><a href="#cases">${t('8 casos','8 records')}</a><a href="#guide">${t('Reglas','Rules')}</a>
       <a lang="${en?'es':'en'}" id="other" href="${url(true)}">${t('English','Español')}</a></div>
     </nav>
-    <header>
-      <div><small>02 &nbsp; / &nbsp; ${t('CIERRE DE MÓDULO','MODULE REVIEW')}</small>
-      <h1>${t('¿Bastan siete asistencias?','Are seven visits enough?')}</h1>
-      <p>${t('Compara R01 y R02. Ambos asistieron a siete sesiones. Abre la sesión 8 y decide qué falta para revisar cada expediente.','Compare R01 and R02. Both attended seven sessions. Check session 8 and decide what each file still needs.')}</p></div>
-      <div class="settings"><span class="tag" id="day-label">${t('Corte de la lista','Roster cutoff')}</span>
-        <div class="days" role="group" aria-labelledby="day-label">
-        ${days.map(d=>`<button data-day="${d}">${dayname} ${d}</button>`).join('')}</div></div>
-    </header>
+    <div class="roll">
+      <header>
+        <div aria-live="polite">
+          <h1 id="sessionsTotal"></h1>
+          <p id="sessionsNote"></p>
+        </div>
+        <button id="swap">${t('Ver R02','See R02')}</button>
+      </header>
+      <div class="cells" id="cells" role="group" aria-label="${title}">${sessions.map(k=>`<button data-session="${k}"><span>${k}</span><b></b></button>`).join('')}</div>
+      <ul class="key">${Object.keys(symbol).map(k=>`<li><i class="${k}">${symbol[k]}</i>${words[k]}</li>`).join('')}</ul>
+      <div class="selected-session">
+        <p aria-live="polite"><b id="sessionLabel"></b> <span id="sessionResult"></span></p>
+        <a href="#trace">${t('Ver registro','See record')}</a>
+      </div>
+    </div>
     <section class="focus" aria-label="${t('Revisión de las sesiones','Session review')}">
       <article class="timeline">
         <div class="tools"><label>${t('Folio','Record')} <select id="who">${option(people,seat)}</select></label>
-        <label>${t('Mínimo','Minimum')} <select id="minimum">${option(cutoffs,min,' %')}</select></label>
-        <button id="swap">${t('Ver R02','See R02')}</button></div>
-        <div class="cells" id="cells" role="group" aria-label="${title}">${sessions.map(k=>`<button data-session="${k}"><span>${String(k).padStart(2,'0')}</span><b></b></button>`).join('')}</div>
-        <ul class="key">${Object.keys(symbol).map(k=>`<li><i class="${k}">${symbol[k]}</i>${words[k]}</li>`).join('')}</ul>
+          <label>${t('Mínimo','Minimum')} <select id="minimum">${option(cutoffs,min,' %')}</select></label>
+          <div class="settings"><span class="tag" id="day-label">${t('Corte de la lista','Roster cutoff')}</span>
+            <div class="days" role="group" aria-labelledby="day-label">
+            ${days.map(d=>`<button data-day="${d}">${dayname} ${d}</button>`).join('')}</div></div>
+        </div>
         <div id="trace" aria-live="polite"></div>
       </article>
       <aside id="decision" aria-live="polite"></aside>
@@ -62,7 +68,7 @@ function build(){
       <div><button id="reset">${t('Reiniciar','Reset')}</button>
       <button class="go" id="export">${t('Descargar corte CSV','Download cutoff CSV')} ↓</button></div></div>
       <p class="caption" id="summary"></p>
-      <div class="panel"><table>
+      <div class="panel" tabindex="0" role="region" aria-label="${t('Resumen por expediente','Summary by record')}"><table>
         <thead><tr>${[t('Folio','Record'),t('Presentes','Attended'),t('Sustituciones','Makeups'),t('Verificadas','Verified'),t('Suma simple','Simple sum'),t('Próximo paso','Next step')].map(col=>`<th scope="col">${col}</th>`).join('')}</tr></thead>
         <tbody id="rows"></tbody></table></div>
       <p class="caption">${t('La suma simple cuenta cada registro de asistencia positivo y cada actividad que fue válida alguna vez, como máximo una vez por fuente y sesión. El asterisco marca los folios que esa suma promovería antes de tiempo.','The simple sum counts a positive roll call and any task ever marked valid, at most once per source and session. An asterisk flags records that this shortcut would promote prematurely.')}</p>
@@ -71,14 +77,14 @@ function build(){
       <h2>${t('Dos minutos para comprobarlo','Two minutes to check')}</h2>
       <div class="notes">
         <article><small>01</small><h3>${t('Una sola vez','Count once')}</h3>
-          <p>${t('Prueba R03. Una actividad validada cubre solo la falta registrada en esa sesión. Si el folio ya estaba presente, no puede sumar dos veces. Diez sesiones al 81 % requieren nueve verificadas.','Try R03. A verified makeup only covers a recorded absence in that session. Someone already present gets no extra credit. A threshold of 81% over ten sessions requires nine verified sessions.')}</p></article>
+          <p>${t('Revisa R03. Una actividad validada cubre solo la falta registrada en esa sesión. Si el folio ya estaba presente, no puede sumar dos veces. Diez sesiones al 81 % requieren nueve verificadas.','Inspect R03. A verified makeup only covers a recorded absence in that session. Someone already present gets no extra credit. A threshold of 81% over ten sessions requires nine verified sessions.')}</p></article>
         <article><small>02</small><h3>${t('Antes y después','Before and after')}</h3>
           <p>${t('En R04 cambia el corte del día 12 al 14. Se anuló una sustitución. En R08 llega tarde una versión más antigua. Compara primero la revisión de cada fuente, dentro del corte disponible.','In R04 change day 12 to day 14. A makeup was withdrawn. In R08 an older version arrives late. Use each source’s highest revision available at the cutoff.')}</p></article>
         <article><small>03</small><h3>${t('Pide la fuente','Check the evidence')}</h3>
           <p>${t('En R05 el día 12 hay dos valores de una revisión. El expediente espera a que se resuelva. Si solo falta un dato, pide evidencia cuando podría cambiar el resultado. Nada aquí decide una acreditación.','R05 has conflicting values for a revision on day 12. Hold the file until resolved. If a record is missing, request it when it could change the result. Nothing here grants course credit.')}</p></article>
       </div>
-      <p>${t('Módulo y reglas ficticios. Esta práctica es independiente de la sesión individual. No se recoge información personal.','The module and rules are fictional. This exercise is separate from the single-session example. No personal data is collected.')}</p>
-      <div class="downloads"><a href="events.csv" download>${t('95 filas ficticias en CSV','95 synthetic CSV rows')}</a><a href="../${en?'?lang=en':''}">${t('Volver a una sesión','Return to one session')}</a><a href="https://github.com/ErickHdez616/lista-al-cierre/blob/main/MODULO.md">${t('Guía y código','Guide and code')}</a></div>
+      <p>${t('Construí ocho expedientes y 95 registros para este módulo. Sus folios se mantienen separados de los doce lugares de la sesión individual.','I wrote eight files and 95 records for this module. These are separate from the twelve seats in the single-session ledger.')}</p>
+      <div class="downloads"><a href="events.csv" download>${t('95 registros en CSV','95 CSV records')}</a><a href="../${en?'?lang=en':''}">${t('Volver a una sesión','Return to one session')}</a><a href="https://github.com/ErickHdez616/lista-al-cierre/blob/main/MODULO.md">${t('Guía y código','Guide and code')}</a></div>
     </section>`
 }
 function explain(c){
@@ -99,6 +105,13 @@ function show(){
   table=review(data,day,min)
   const r=table.rows.find(x=>x.seat===seat)
   const chosen=r.cells[session-1]
+  $('sessionsTotal').textContent=t(`${r.documented} de 10 sesiones`,`${r.documented} of 10 sessions`)
+  const extra=r.makeup===1?t('una ausencia cubierta','one makeup'):t(`${r.makeup} ausencias cubiertas`,`${r.makeup} makeups`)
+  $('sessionsNote').textContent=r.makeup>0?
+    t(`Para ${seat} conté ${r.attended} asistencias y ${extra}.`,`I counted ${r.attended} visits and ${extra} for ${seat}.`):
+    t(`Para ${seat} conté ${r.attended} asistencias. Ninguna actividad cubre una ausencia.`,`I counted ${r.attended} visits for ${seat}. No makeups apply.`)
+  $('sessionLabel').textContent=`${label} ${session}.`
+  $('sessionResult').textContent=explain(chosen)
   $('other').href=url(true)
   $('who').value=seat
   $('minimum').value=min
@@ -124,7 +137,7 @@ function show(){
   }
   $('decision').innerHTML=`<div class="stamp">${seat}<span>${dayname} ${day}</span></div>
     <div class="number">${r.documented}<span> / 10</span></div>
-    <p>${t('Sesiones verificadas','Verified sessions')}</p>
+    <p>${t('Sesiones verificadas','Verified sessions')}</p><div class="equation"><span>${r.attended} + ${r.makeup} = <b>${r.documented}</b></span></div>
     <dl>${[[t('Presentes','Attended'),r.attended],[t('Ausencias cubiertas','Covered absences'),r.makeup],[t('Mínimo','Minimum'),table.required],[t('Suma simple','Simple sum'),r.naive]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
     <h3>${step[r.state]}</h3><p>${notes[r.state]}</p>`
   const summary=en?`At ${min}% the simple sum would advance ${table.compare} files. The review rules advance ${table.ready}.`:
@@ -132,7 +145,7 @@ function show(){
   $('summary').textContent=summary
   const names=[...document.querySelectorAll('th')].map(h=>h.textContent)
   $('rows').innerHTML=table.rows.map(q=>`<tr class="${seat===q.seat?'selected':''}">
-    <th scope="row"><button data-pick="${q.seat}">${q.seat} ↗</button></th>
+    <th data-caption="${names[0]}" scope="row"><button data-pick="${q.seat}">${q.seat} ↗</button></th>
     ${[q.attended,q.makeup,q.documented,q.naive+(q.promoted?' *':''),step[q.state]].map((v,i)=>`<td data-caption="${names[i+1]}">${v}</td>`).join('')}</tr>`).join('')
   history.replaceState(null,'',url()+location.hash)
 }
@@ -175,5 +188,5 @@ try{
   show();start()
   if(['#guide','#cases'].includes(location.hash))$(location.hash.slice(1)).scrollIntoView()
 }catch{
-  $('app').textContent=t('No se pudo leer el ejemplo. Abre la práctica por HTTP y revisa el archivo de eventos.','The example did not load. Open it over HTTP and check the events file.')
+  $('app').textContent=t('No pude leer los registros. Revisa el archivo de eventos.','The records did not load. Check the events file.')
 }

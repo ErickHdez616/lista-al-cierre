@@ -1,3 +1,5 @@
+import {glass} from './prism.js'
+let renderGlass
 import {parse,close,sources,exportReview} from './ledger.js'
 const params=new URLSearchParams(location.search)
 const en=params.get('lang')==='en'
@@ -26,34 +28,48 @@ const fmt=x=>x??'—'
 const altURL=()=>`?${new URLSearchParams({lang:en?'es':'en',cut,min:minimum,score,seat:key})}`
 function build() {
   document.documentElement.lang=en?'en':'es-MX'
-  document.title=t('Lista al cierre · Dos grupos','The closing roster · Two groups')
+  document.title=t('Lista al cierre · Dos grupos','Attendance ledger · Two groups')
   const seats=files.roster.map(r=>r.group+r.seat)
   if(!seats.includes(key))key='A01'
   $('app').innerHTML=`
-    <nav aria-label="${t('Menú','Menu')}">
-      <strong><svg width="35" height="30" viewBox="0 0 35 30" aria-hidden="true">
-        <rect y="1" width="23" height="8" rx="2.5" fill="#4946be"/>
-        <rect x="12" y="11" width="23" height="8" rx="2.5" fill="#4946be"/>
-        <rect y="21" width="35" height="8" rx="2.5" fill="#087465"/>
-        <path d="M12 1h11v8H12zM12 11h11v8H12z" fill="#fcbd6b"/></svg>
-        ${t('Lista al cierre','The closing roster')}</strong>
-      <div class="actions"><a href="#roster">${t('Dos grupos','Both groups')}</a>
-      <a href="#workshop">${t('Taller de 90 min','90-minute workshop')}</a>
-      <a href="modulo/${en?'?lang=en':''}">${t('Diez sesiones','Ten sessions')} ↗</a>
-      <a id="alt" href="${altURL()}" lang="${en?'es':'en'}">${t('English','Español')}</a></div>
-    </nav>
-    <header class="head">
-      <div><h1>${t('¿Cuánto tiempo cuenta?','How much time counts?')}</h1>
-      <p>${t('Cada sesión dura 90 minutos. Cuenta una sola vez el tiempo en dos conexiones.','A session lasts 90 minutes. Count overlapping connections just once.')}</p></div>
+    <div class="prism">
+      <canvas id="minutes" aria-hidden="true"></canvas>
+      <nav aria-label="${t('Menú','Menu')}">
+        <strong><svg width="46" height="40" viewBox="0 0 46 40" aria-hidden="true">
+          <g fill="currentColor"><path opacity=".35" d="M0 31 13 3l8 3L8 34z"/><path opacity=".68" d="M11 33 24 5l8 3-13 28z"/><path d="M22 35 35 7l8 3-13 28z"/></g>
+        </svg>${t('Lista al cierre','Attendance ledger')}</strong>
+        <div class="actions">
+          <a href="#roster">${t('Dos grupos','Both groups')}</a>
+          <a href="#workshop">${t('Taller','Workshop')}</a>
+          <a href="modulo/${en?'?lang=en':''}">${t('Diez sesiones','Ten sessions')}</a>
+          <a id="alt" href="${altURL()}" lang="${en?'es':'en'}">${t('English','Español')}</a>
+        </div>
+      </nav>
+      <header class="lead">
+        <div aria-live="polite" aria-atomic="true">
+          <h1><span id="glassScore"></span> <span id="glassLine"></span></h1>
+          <p id="glassNote"></p>
+        </div>
+        <div class="choose">
+          <button type="button" id="spread"><svg aria-hidden="true" width="23" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <path d="M9 4 2 19m12-15L7 19"/><path d="M19 5 12 20M23 6 17 19"/>
+          </svg><span id="glassAction"></span></button>
+          <a href="#review">${t('Ver intervalos','See timeline')}</a>
+        </div>
+      </header>
+    </div>
+    <div class="pages">
+    <div id="review" class="head">
+      <h2>${t('Tiempo por conexión','Time per visit')}</h2>
       <div><span class="tag" id="label-cut">${t('Corte desde el inicio','Cutoff from start')}</span>
         <div class="switch" aria-labelledby="label-cut" role="group">
         ${cuts.map(n=>`<button data-cut="${n}" aria-pressed="${cut===n}">${n} min</button>`).join('')}</div>
       </div>
-    </header>
-    <section class="deck" id="review" aria-label="${t('Revisión por lugar','Seat details')}">
+    </div>
+    <section class="deck" aria-label="${t('Revisión por folio','Seat details')}">
       <div class="graph">
         <div class="row">
-          <label>${t('Lugar','Seat')} <select id="seat">${options(seats,key)}</select></label>
+          <label>${t('Folio','Seat')} <select id="seat">${options(seats,key)}</select></label>
           <span class="tag">${t('Conexiones · minutos','Visits · minutes')}</span>
         </div>
         <div id="chart"></div>
@@ -70,7 +86,7 @@ function build() {
       <div class="actions"><label>${t('Minutos mínimos','Minimum minutes')} <select id="minimum">${options(mins,minimum)}</select></label>
       <label>${t('Puntaje mínimo','Minimum score')} <select id="score">${options(scores,score)}</select></label>
       <button id="reset">${t('Reiniciar','Reset')}</button></div>
-      <a id="dispute" href="?cut=120&amp;seat=B06">${t('Probar un dato en conflicto','Try a disputed entry')} ↗</a>
+      <a id="dispute" href="?cut=120&amp;seat=B06">${t('Ver el conflicto de B06','Review the B06 dispute')} ↗</a>
     </div>
     <section id="roster">
       <div class="row"><h2>${t('Lista de revisión','Review queue')}</h2>
@@ -83,10 +99,11 @@ function build() {
         <tbody id="listing"></tbody>
       </table></div>
       <p id="missing" class="down"></p>
-      <div class="files"><b>${t('Archivos de práctica','Practice files')}</b>
+      <div class="files"><b>${t('Datos de origen','Source files')}</b>
           <a href="roster.csv" download>${t('Grupos','Roster')} ↓</a>
           <a href="visits.csv" download>${t('Conexiones','Visits')} ↓</a>
           <a href="scores.csv" download>${t('Resultados','Scores')} ↓</a>
+          <a href="modulo/${en?'?lang=en':''}">${t('Diez sesiones','Ten sessions')} ↗</a>
       </div>
     </section>
     <section id="workshop" class="lesson">
@@ -102,27 +119,31 @@ function build() {
       </div>
       <details><summary>${t('Comparar con la solución','Compare with the key')}</summary>
         <p>${t('B01 tiene 73 puntos. A01 ocupa 68 minutos y A04 ocupa 70 en el corte 95. Al pasar al 120 entran A01, A05 y B05 a revisión final. Sale B06 por dos versiones de V17. La lista crece de tres a cinco, con cuatro cambios.','B01 scored 73. A01 covers 68 minutes and A04 covers 70 at minute 95. At 120, A01, A05 and B05 enter final review. B06 leaves because V17 has two versions. The queue grows from three to five, with four changes.')}</p>
-        <p>${t('La conexión de A06 aparece al minuto 145. En B02, G08 y G09 siguen en conflicto. Ejemplo de mensaje interno ficticio. “En B02 encuentro 82 y 77 puntos. ¿Qué acta respalda la calificación vigente?”','The visit for A06 arrives at minute 145. For B02, G08 and G09 still disagree. One example for internal review is “B02 shows both 82 and 77 points. Which assessment record should I verify?”')}</p>
+        <p>${t('La conexión de A06 aparece al minuto 145. En B02, G08 y G09 siguen en conflicto. Mi pregunta sería «En B02 encuentro 82 y 77 puntos. ¿Qué acta respalda la calificación vigente?»','The visit for A06 arrives at minute 145. For B02, G08 and G09 still disagree. I would ask “B02 shows both 82 and 77 points. Which assessment record should I verify?”')}</p>
       </details>
     </section>
-    <footer><span>${t('Datos ficticios y reglas didácticas. La revisión no acredita asistencia ni emite constancias.','Fictional exercises. This review cannot certify attendance or issue credentials.')}</span>
-      <a href="https://github.com/ErickHdez616/lista-al-cierre">${t('Método y pruebas','Method and tests')} ↗</a></footer>`
+    <footer><span>${t('Construí los registros de ambas listas para analizar el cálculo sin datos personales. La revisión no otorga constancias.','I created both rosters to analyse attendance without personal records. This review does not grant course credit.')}</span>
+      <a href="https://github.com/ErickHdez616/lista-al-cierre">${t('Método y código','Method and source')} ↗</a></footer></div>`
+  renderGlass=glass(t)
   $('dispute').href='?'+new URLSearchParams({cut:120,seat:'B06',lang:en?'en':'es'})
 }
 
 function chart(r){
   const entries=[...new Map(r.visits.map(v=>[[v.event,v.start,v.end].join('/'),v])).values()]
     .map(({start,end,event})=>({l:Math.max(0,start),h:Math.min(90,end),event}))
+  renderGlass(r,entries)
   const bar=(l,h,c='')=>l<h?`<i class="${c}" style="left:${100*l/90}%;width:${100*(h-l)/90}%"></i>`:''
   const lane=(label,content,total,sum=false)=>`<div class="lane${sum?' sum':''}"><span>${label}</span>
     <span class="track" aria-hidden="true">${content}</span><span>${fmt(total)}</span></div>`
-  const ticks=`<div class="lane" aria-hidden="true"><span></span><div class="ticks">${[0,15,30,45,60,75,90].map(n=>`<i style="left:${100*n/90}%">${n}</i>`).join('')}</div><span>min</span></div>`
+  const ticks=`<div class="lane" aria-hidden="true"><span></span><div class="ticks"><svg class="ruler" viewBox="0 0 900 14" preserveAspectRatio="none">${Array.from({length:91},(_,n)=>`<path d="M${n*10} 14V${n%15===0?0:n%5===0?5:10}" stroke="currentColor" vector-effect="non-scaling-stroke"/>`).join('')}</svg>${[0,15,30,45,60,75,90].map(n=>`<i style="left:${100*n/90}%">${n}</i>`).join('')}</div><span>min</span></div>`
   const segments=entries.map(({event,l,h},i)=>{
     const overlay=r.minutes===null?'':entries.map((x,j)=>i===j?'':bar(Math.max(l,x.l),Math.min(h,x.h),'over')).join('')
     return lane(event,bar(l,h)+overlay,Math.max(0,h-l))
   }).join('')||lane('—','',null)
   const final=lane(t('Único','Union'),r.minutes===null?'':r.runs.map(([l,h])=>bar(l,h)).join(''),r.minutes,true)
-  $('chart').innerHTML=ticks+segments+final
+  const total=r.minutes===null?'':entries.map(v=>Math.max(0,v.h-v.l)).join(' + ')
+  const equation=total?`<div class="equation"><span>${total}${r.excess>0?' − '+r.excess:''} = <b>${r.minutes} min</b></span></div>`:''
+  $('chart').innerHTML=ticks+segments+final+equation
   $('trace').innerHTML=[
     ...r.visits.map(v=>`${v.event} · ${v.start}–${v.end} min · ${t('carga','loaded')} +${v.loaded}${r.conflicts.includes(v.event)?' · '+labels.conflict:''}`),
     ...r.scores.map(g=>`${g.event} · ${g.score}/100 · ${t('carga','loaded')} +${g.loaded}`),
@@ -132,7 +153,13 @@ function chart(r){
 
 const flag=r=>`<span class="state ${r.state}">${labels[r.state]}</span>`
 function update() {
-  $('alt').href=altURL()
+  $('alt').href=altURL()+location.hash
+  const address=new URL(location.href)
+  for(const [name,val,start] of [['cut',cut,95],['min',minimum,72],['score',score,80],['seat',key,'A01']]){
+    if(val===start)address.searchParams.delete(name)
+    else address.searchParams.set(name,String(val))
+  }
+  history.replaceState(null,'',address)
   $('seat').value=key
   $('minimum').value=minimum
   $('score').value=score
@@ -160,6 +187,8 @@ function update() {
       <td><button data-show="${v.key}" ${key===v.key?'aria-current="true"':''}>${v.key}</button></td>
       <td>${fmt(v.combined)}</td><td>${diff.includes(v.key)?'<b>'+v.minutes+'</b>':fmt(v.minutes)}</td>
       <td>${fmt(v.points)}</td><td>${flag(v)}</td><td>${events(v)}</td></tr>`).join('')
+  const headings=[...document.querySelectorAll('#roster thead th')].map(h=>h.textContent)
+  for(const tr of $('listing').rows)for(const [i,cell] of [...tr.cells].entries())cell.dataset.caption=headings[i]
   $('missing').textContent=t('Fuera de la lista, pendientes de identificar. ','Unmatched and held aside. ')+
     orphans.map(row=>row.event+' ('+row.key+')').join(', ')+'. '+
     t('Un guion indica un valor faltante o en disputa. Solo se exportan los 12 lugares registrados.','A dash means missing or disputed. Only the 12 seats on the roster are exported.')
@@ -209,5 +238,5 @@ try {
   listen()
   if(['#review','#workshop','#roster'].includes(location.hash)) $(location.hash.slice(1)).scrollIntoView()
 } catch {
-  $('app').textContent=t('No se pudo abrir el ejercicio. Sirve la carpeta docs por HTTP y revisa los tres archivos CSV.','Could not open the exercise. Serve the docs folder over HTTP and check all three CSV files.')
+  $('app').textContent=t('Faltan registros. Revisa los tres archivos CSV de la sesión.','Missing records. Check the three session CSV files.')
 }

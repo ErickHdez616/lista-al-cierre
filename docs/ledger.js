@@ -1,4 +1,4 @@
-// The browser and the command line both read a closed, synthetic data set.
+// The browser and the command line both read the same set of supplied records.
 export const headers = {
   roster: 'group,seat',
   visits: 'group,seat,event,start,end,loaded',
